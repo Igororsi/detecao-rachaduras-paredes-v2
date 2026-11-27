@@ -21,7 +21,9 @@ def predict(image, cfg):
     gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
     blur=cv2.GaussianBlur(gray,(5,5),0)
     if method=="canny":
-        return cv2.Canny(blur,50,150), 0
+        edges=cv2.Canny(blur,50,150)
+        n,_=cv2.connectedComponents(edges,connectivity=8)
+        return edges,max(0,n-1)
     kernel=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(size,size))
     blackhat=cv2.morphologyEx(blur,cv2.MORPH_BLACKHAT,kernel)
     _,binary=cv2.threshold(blackhat,threshold,255,cv2.THRESH_BINARY)
@@ -39,25 +41,25 @@ def predict(image, cfg):
 def evaluate(images_dir,masks_dir,out_dir):
     paths=sorted(images_dir.glob("*.jpg"))
     if not paths: raise ValueError(f"Nenhuma imagem JPG em {images_dir}")
+    missing=[p.name for p in paths if not (masks_dir/p.name).is_file()]
+    if missing: raise ValueError("Máscaras ausentes: "+", ".join(missing[:10]))
     rows=[]; sums={}
     for path in paths:
         image=cv2.imread(str(path),cv2.IMREAD_COLOR)
         mask=cv2.imread(str(masks_dir/path.name),cv2.IMREAD_GRAYSCALE)
-        if image is None or mask is None: raise ValueError(f"Par ausente/ilegível: {path.name}")
+        if image is None or mask is None: raise ValueError(f"Par ilegível: {path.name}")
         if image.shape[:2]!=mask.shape: raise ValueError(f"Dimensões incompatíveis: {path.name}")
         _,ref=cv2.threshold(mask,127,255,cv2.THRESH_BINARY)
         for name,cfg in CONFIGS.items():
-            pred,ncomp=predict(image,cfg)
-            m=binary_metrics(pred,ref)
+            pred,ncomp=predict(image,cfg); m=binary_metrics(pred,ref)
             row={"image_id":path.name,"configuration":name,"reference_positive_pixels":int(np.count_nonzero(ref)),"predicted_positive_pixels":int(np.count_nonzero(pred)),"component_count":ncomp,**m}
             rows.append(row)
-            a=sums.setdefault(name,{"tp_px":0,"fp_px":0,"fn_px":0,"component_count":0,"reference_positive_pixels":0,"predicted_positive_pixels":0})
+            a=sums.setdefault(name,{k:0 for k in ("tp_px","fp_px","fn_px","component_count","reference_positive_pixels","predicted_positive_pixels")})
             for k in a: a[k]+=int(row[k])
     aggregates=[]
     for name,a in sums.items():
-        tp,fp,fn=a["tp_px"],a["fp_px"],a["fn_px"]
-        subset=[r for r in rows if r["configuration"]==name]
-        aggregates.append({"configuration":name,"images":len(subset),**{k:a[k] for k in a},
+        tp,fp,fn=a["tp_px"],a["fp_px"],a["fn_px"]; subset=[r for r in rows if r["configuration"]==name]
+        aggregates.append({"configuration":name,"images":len(subset),**a,
           "micro_iou":tp/(tp+fp+fn) if tp+fp+fn else 1.0,
           "micro_dice":2*tp/(2*tp+fp+fn) if 2*tp+fp+fn else 1.0,
           "micro_precision":tp/(tp+fp) if tp+fp else 1.0,
@@ -75,10 +77,8 @@ def evaluate(images_dir,masks_dir,out_dir):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--images",type=Path,required=True); p.add_argument("--masks",type=Path,required=True)
-    p.add_argument("--output",type=Path,default=Path("results/m3/facade390"))
-    a=p.parse_args()
-    try:
-        rows,agg=evaluate(a.images,a.masks,a.output)
+    p.add_argument("--output",type=Path,default=Path("results/m3/facade390")); a=p.parse_args()
+    try: rows,agg=evaluate(a.images,a.masks,a.output)
     except (OSError,ValueError) as e: p.error(str(e))
     print(f"Avaliados {len(rows)//len(CONFIGS)} pares, {len(rows)} medições; resultados em {a.output}")
 if __name__=="__main__": main()
