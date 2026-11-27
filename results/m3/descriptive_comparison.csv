@@ -1,0 +1,6 @@
+image_id,threshold_A,threshold_B,candidate_pixels_A,candidate_fraction_A,components_A,candidate_pixels_B,candidate_fraction_B,components_B,candidate_pixel_reduction_pct,component_count_reduction_pct
+Img1.png,12,24,3404,0.010806,39,1235,0.003921,16,63.72,58.97
+Img2.png,12,24,25676,0.082089,419,6791,0.021711,124,73.55,70.41
+Img3.png,12,24,2318,0.011273,5,1685,0.008195,1,27.31,80.0
+Img4.png,12,24,19528,0.093503,228,5253,0.025152,90,73.1,60.53
+Img5.png,12,24,153629,0.097675,4690,10627,0.006756,270,93.08,94.24
