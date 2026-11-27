@@ -1,0 +1,11 @@
+{
+  "dataset": "Facade390",
+  "images": 390,
+  "empty_reference_masks": 0,
+  "mask_binarization": "grayscale > 127 => crack (255), otherwise background (0); JPEG source masks",
+  "fixed_parameters": "Gaussian blur 5x5; close ellipse 3x3, one iteration; 8-connectivity",
+  "ablations": "threshold 12 vs 24; black-hat kernel 7/9/11; area cutoff 12 vs 1; aspect-ratio minimum 3; Canny 50/150 baseline",
+  "background_examples": "top two distinct-image 112x112 crops with zero reference pixels and the most predicted foreground pixels under configuration B",
+  "scope": "Exploratory external-domain segmentation evaluation; no crack-free whole images in this dataset, so image-level false-alarm rate is unavailable.",
+  "runtime": {"python": "3.12.14", "opencv": "4.14.0", "numpy": "2.5.5"}
+}
