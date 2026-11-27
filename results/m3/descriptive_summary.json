@@ -1,0 +1,12 @@
+{
+  "images": 5,
+  "threshold_A": 12,
+  "threshold_B": 24,
+  "candidate_pixels_A_total": 204555,
+  "candidate_pixels_B_total": 25591,
+  "candidate_pixel_reduction_pct": 87.49,
+  "components_A_total": 5381,
+  "components_B_total": 501,
+  "component_count_reduction_pct": 90.69,
+  "interpretation": "Descritores das saídas; não são medidas de acurácia sem máscaras de referência."
+}
